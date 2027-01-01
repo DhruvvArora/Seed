@@ -67,8 +67,9 @@ as authoritative. mParticle events do NOT get the marker -- mParticle's
 ## mParticle audience events
 
 `audience_membership_change_request` batches arriving at mparticle-processing are
-logged and skipped. Project 4 wires the real `audience-events` Kinesis put when
-it builds the audience-reducer.
+logged and skipped. Project 4 has since built the `audience-events` stream and its
+consumer, but this service does not publish to it yet. See "Cross-project
+follow-ups" in `audience-ingress/README.md` for the message shape it expects.
 
 ## Build and validate (no AWS needed)
 
@@ -205,3 +206,8 @@ emptying needed (unlike S3 buckets in P1/P2).
 Same documented gap as mci-core and mci-backfill. Override `mci_function_alias`
 to `$LATEST` for the live run. See `mci-core/terraform/README.md` for the full
 deferred-alias note.
+
+## Status
+
+Complete: built, unit tested, verified live, and torn down. Publishing mParticle
+audience changes to `audience-events` is the one open follow-up.

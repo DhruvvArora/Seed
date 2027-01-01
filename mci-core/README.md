@@ -2,7 +2,7 @@
 
 Master Customer Index. Resolves any external customer ID to a stable internal
 UUID. Every event, offer, and audience in the platform depends on this, so it
-is built first. Also the CCPA right-to-be-forgotten endpoint lives here.
+is built first. The CCPA right-to-be-forgotten Lambda also lives here.
 
 This is the Python implementation of Project 1. The original spec is written
 for Go; the section below maps that layout onto Python so the structure stays
@@ -24,9 +24,9 @@ mci-core/
     invoker/                Client library other services import to call MCI
   tests/
     unit/                   Fast tests, AWS mocked with moto
-    integration/            Round-trip tests against DynamoDB Local
-  terraform/mci-core/       Infra: table, GSI, three Lambdas, IAM
-  .github/workflows/ci.yml  Lint, format, type-check, test on every push
+    integration/            Empty; live behavior is checked by hand
+  scripts/load_test.py      Contention, latency, and throughput test against a live deploy
+  terraform/                Infra: table, GSI, S3 buckets, three Lambdas, IAM
 ```
 
 ## Go-to-Python mapping
@@ -42,29 +42,38 @@ mci-core/
 | AWS SDK for Go       | `boto3` (preinstalled in Lambda runtime) |
 
 `boto3` ships inside the Lambda Python runtime, so MCI Core has no native
-dependencies to bundle. The dependency-packaging decision (zip vs layer vs
-container) is deferred until a later project needs a compiled library.
+dependencies to bundle. Later services that need compiled libraries use Lambda
+layers: pandas/pyarrow in `audience-ingress`, jq in `outbound-egress`.
 
 ## Getting started
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest -m "not integration"     # should pass on a fresh checkout
 ruff check src tests
+ruff format --check src tests
 mypy src
 ```
 
-## Build order (whole platform)
+## The three Lambdas
 
-1. **MCI Core (this repo)** — nothing depends on, everything depends on it
-2. MCI Backfill
-3. Event Ingress
-4. Audience Ingress
-5. Outbound Connector Engine
+- **get-internal-customer-ids**: resolves a batch of `(tenant_id, customer_id)`
+  keys and creates a mapping for any that are missing. Creation uses a
+  conditional write, so concurrent callers always agree on one UUID. A caller
+  may supply the internal ID for a new mapping, which backfill uses.
+- **get-external-customer-ids**: reverse lookup from internal UUID to external
+  ID, through the `internal-customer-id-index` GSI.
+- **forget-external-customer-ids**: right-to-be-forgotten. Deletes the mapping
+  and writes an audit record to S3. Data keyed by the internal UUID elsewhere is
+  not deleted; MCI just stops resolving it.
+
+Callers reach MCI by Lambda invoke through `mci.invoker.client`. There is no HTTP
+endpoint.
 
 ## Status
 
-Scaffold only. Modules contain documented stubs describing what each will hold.
-Next step: implement `parallel/pool.py` and `store/dynamodb/table.py` (the
-conditional-write + thread-pool core that the rest reuses).
+Complete: built, unit tested, deployed to a dev AWS account, and torn down.
+`forget-external-customer-ids` was deployed and is unit tested, but has no
+confirmed end-to-end live run yet. See `terraform/README.md` to deploy it again, including the known `LIVE`/`CANARY`
+alias gap.

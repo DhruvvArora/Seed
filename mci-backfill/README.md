@@ -48,8 +48,18 @@ src/backfill/
     backfill_mci.py         # day-0 mapping via mci-core invoker
     iteration_utility.py    # next batch range for the iterator loop
     list_tenants.py         # active tenant ids for the Map state
-tests/unit/                 # scaffold now; per-Lambda tests as they land
+    athena_query_runner.py  # runs an Athena query and returns typed results
+  athena/client.py          # query start, poll, and result parsing
+  store/tenant_registry.py  # active tenant lookup in DynamoDB
+athena/                     # the four SQL queries
+step_function/              # ASL state machine definition
+terraform/                  # Step Function, Lambdas, Athena workgroup, IAM
+scripts/seed_data/          # RUNBOOK.md and fixtures for a live run
+tests/unit/                 # per-Lambda tests
 ```
 
-Terraform (Step Function, Lambdas, Athena workgroup, IAM) and the ASL state
-machine come as the pipeline is built out.
+## Status
+
+Complete: built, unit tested, verified with a live Step Function run on a small
+seeded dataset, and torn down. To repeat it, follow
+`scripts/seed_data/RUNBOOK.md`.

@@ -16,7 +16,8 @@ before any Terraform command.
 ## 1. Re-deploy mci-core
 
 Project 1's resources were destroyed after that session's cost-hygiene
-cleanup. Backfill needs a real, live MCI function to point at.
+cleanup. Backfill needs a real, live MCI function to point at. Build its zip
+first, as described in `mci-core/terraform/README.md`.
 
 ```bash
 cd mci-core/terraform
@@ -69,7 +70,8 @@ Build the Lambda zip first:
 
 ```bash
 cd mci-backfill
-pip install --target build/ -e ../mci-core -e .
+rm -rf build
+pip install --target build/ ../mci-core .
 (cd build && zip -r ../build/mci-backfill.zip .)
 ```
 
@@ -79,6 +81,8 @@ Apply, supplying the values from steps 1 and 2:
 cd terraform
 terraform apply \
   -var="env={env}" \
+  -var="lambda_zip_path=../build/mci-backfill.zip" \
+  -var="mci_function_alias=\$LATEST" \
   -var="mci_get_internal_function_name={env}-get-internal-customer-ids" \
   -var="mci_get_internal_function_arn=arn:aws:lambda:us-east-2:<account-id>:function:{env}-get-internal-customer-ids" \
   -var="athena_source_database={database}" \
@@ -147,6 +151,8 @@ aws s3 rm s3://{env}-backfill-seed-source --recursive
 
 cd mci-backfill/terraform
 terraform destroy -var="env={env}" \
+  -var="lambda_zip_path=../build/mci-backfill.zip" \
+  -var="mci_function_alias=\$LATEST" \
   -var="mci_get_internal_function_name={env}-get-internal-customer-ids" \
   -var="mci_get_internal_function_arn=arn:aws:lambda:us-east-2:<account-id>:function:{env}-get-internal-customer-ids" \
   -var="athena_source_database={database}" \
