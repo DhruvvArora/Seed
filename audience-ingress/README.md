@@ -81,8 +81,12 @@ record, verify, tear down) are in `scripts/seed_data/RUNBOOK.md`.
   end-to-end, that handler must instead extract the customer identity and
   `PutRecord` to `audience-events` in the internal message shape
   (`{tenant_id, external_customer_id, audience_changes:[{audience_id, action}], timestamp}`).
-  This is intentionally NOT done here to keep project ownership clean. P4's
+  This is still open, and belongs in Project 3 to keep ownership clean. P4's
   streaming path is tested against `audience-events` directly with a synthetic
   record (see the runbook), which tests the reducer in isolation from the
-  producer. Track this as a P3 task; add the TODO to `mparticle-processing` when
-  P3 is merged.
+  producer.
+
+## Status
+
+Complete: built, unit tested, verified live, and torn down. The producer above is
+the one open follow-up.

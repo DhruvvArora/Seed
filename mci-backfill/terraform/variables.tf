@@ -17,7 +17,7 @@ variable "lambda_zip_path" {
     must contain BOTH the mci-backfill package and the mci-core package it
     depends on (the monorepo path dependency), since Lambda has no pip install
     step at runtime, only whatever is physically in the zip. Build it with:
-      pip install --target build/ -e ../mci-core -e .
+      pip install --target build/ ../mci-core .
       (cd build && zip -r ../build/mci-backfill.zip .)
   EOT
   type        = string
