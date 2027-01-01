@@ -7,7 +7,7 @@ execution), and the Step Function itself, rendered from
 
 ## Before you `apply`
 
-Two inputs have no sensible default and must be supplied:
+These inputs must be supplied:
 
 - `mci_get_internal_function_arn` (and `mci_get_internal_function_name`): the
   ARN/name of mci-core's `get-internal-customer-ids` Lambda. Read these from
@@ -19,6 +19,9 @@ Two inputs have no sensible default and must be supplied:
   policies skip the S3 read statement entirely, and `CollectCustomerIDs` will
   fail with an S3 access-denied error even though Athena/Glue permissions are
   otherwise correct, worth remembering if the first live run fails oddly.
+- `athena_source_database`: the Glue database holding those 4 tables.
+- `mci_function_alias`: override to `$LATEST`. It defaults to `LIVE`, which
+  does not exist yet (see `mci-core/terraform/README.md`).
 
 ## Building the Lambda deployment zip
 
@@ -26,31 +29,22 @@ Unlike mci-core's zip, this one must contain both `mci-backfill` and its
 `mci-core` path dependency, since Lambda has no pip install step at runtime:
 
 ```bash
-pip install --target build/ -e ../mci-core -e .
+rm -rf build
+pip install --target build/ ../mci-core .
 (cd build && zip -r ../build/mci-backfill.zip .)
 ```
 
-`var.lambda_zip_path` defaults to `build/mci-backfill.zip`.
+Do not use `-e` here. An editable install writes only `.pth` files pointing at
+your local source, so the zip would contain no code.
 
-## What was validated here, and what was not
+`var.lambda_zip_path` defaults to `build/mci-backfill.zip`, relative to
+`terraform/`. The commands above write to `mci-backfill/build/`, so pass
+`-var="lambda_zip_path=../build/mci-backfill.zip"`.
 
-No AWS credentials or Terraform registry access were available in the
-environment these files were written in, so `terraform init`, `validate`, and
-`plan` have not been run. What was checked instead:
+## Verification
 
-- Every `.tf` file parses as syntactically valid HCL (via `python-hcl2`).
-- The Step Function's ASL passed `statelint` (an offline structural
-  validator) both before and after simulating exactly what `templatefile()`
-  does: substituting the four `${...FunctionArn}` placeholders with realistic
-  ARNs and re-validating the result. This proves the rendering pipeline itself
-  is sound, not just the raw ASL file.
-
-What is still unverified until a real run: that the IAM policies are
-sufficient in practice (Athena's actual Glue/S3 access patterns can be fussier
-than the docs suggest), that the Lambda zip actually contains both packages
-correctly, and that the state machine executes end to end. That is exactly
-what the small seeded live run (Athena source tables + Glue table, one
-execution, then destroy) is for.
+The pipeline was run end to end against a small seeded dataset in a dev AWS
+account, then destroyed. To repeat it, follow `../scripts/seed_data/RUNBOOK.md`.
 
 ## Layout
 

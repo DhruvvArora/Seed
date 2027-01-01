@@ -98,3 +98,7 @@ deploy-verify-destroy cycle, which walks through the spec's three manual
 verification scenarios: a BatchProgress event reaching a real webhook,
 disabling a connector and confirming delivery stops, and creating an
 mParticle integration and confirming 3 connector rows land in DynamoDB.
+
+## Status
+
+Complete: built, unit tested, verified live, and torn down.
