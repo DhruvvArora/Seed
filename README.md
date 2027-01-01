@@ -10,16 +10,13 @@ verified live, and torn down to avoid idle cost.
 
 ## Services
 
-| # | Service | Folder | What it does | Status |
-|---|---------|--------|--------------|--------|
-| 1 | MCI Core | [`mci-core/`](mci-core/) | Maps any external customer ID to a stable internal UUID, with race-safe creation, reverse lookup, and a right-to-be-forgotten Lambda | complete |
-| 2 | MCI Backfill | [`mci-backfill/`](mci-backfill/) | Step Function that migrates historical customer IDs from Athena into MCI | complete |
-| 3 | Event Ingress | [`event-ingress/`](event-ingress/) | REST API and mParticle webhook that validate, resolve, and route events to Kinesis | complete |
-| 4 | Audience Ingress | [`audience-ingress/`](audience-ingress/) | Loads audience membership from S3 CSVs (batch) and Kinesis (streaming) | complete, one producer not wired (see below) |
-| 5 | Outbound Connector Engine | [`outbound-egress/`](outbound-egress/) | Delivers offer progress events by webhook, cross-account Kinesis, or JWT OAuth | complete |
-
-"Complete" means built, unit tested, verified in a live AWS run, and torn down,
-with the exceptions listed under [Known gaps](#known-gaps).
+| # | Service | Folder | What it does |
+|---|---------|--------|--------------|
+| 1 | MCI Core | [`mci-core/`](mci-core/) | Maps any external customer ID to a stable internal UUID, with race-safe creation, reverse lookup, and a right-to-be-forgotten Lambda |
+| 2 | MCI Backfill | [`mci-backfill/`](mci-backfill/) | Step Function that migrates historical customer IDs from Athena into MCI |
+| 3 | Event Ingress | [`event-ingress/`](event-ingress/) | REST API and mParticle webhook that validate, resolve, and route events to Kinesis |
+| 4 | Audience Ingress | [`audience-ingress/`](audience-ingress/) | Loads audience membership from S3 CSVs (batch) and Kinesis (streaming) |
+| 5 | Outbound Connector Engine | [`outbound-egress/`](outbound-egress/) | Delivers offer progress events by webhook, cross-account Kinesis, or JWT OAuth |
 
 ## How it fits together
 
@@ -97,17 +94,3 @@ the first apply.
 - Event Ingress: [live run steps in the README](event-ingress/README.md#live-run-runbook)
 - Audience Ingress: [`RUNBOOK.md`](audience-ingress/scripts/seed_data/RUNBOOK.md)
 - Outbound Connector Engine: [`RUNBOOK.md`](outbound-egress/scripts/seed_data/RUNBOOK.md)
-
-## Known gaps
-
-- **Audience events from mParticle are not wired end to end.** Event Ingress
-  logs and skips `audience_membership_change_request` batches, so nothing
-  publishes to `audience-events` yet. The consumer is tested with synthetic
-  records. See [`audience-ingress/README.md`](audience-ingress/README.md#cross-project-follow-ups).
-- **Lambda aliases (`LIVE`/`CANARY`) do not exist in Terraform.** Callers
-  default to `LIVE`, so every dev deploy overrides `mci_function_alias` to
-  `$LATEST`. See [`mci-core/terraform/README.md`](mci-core/terraform/README.md).
-- **The forget Lambda has no confirmed live run.** It was deployed and is unit
-  tested, but has not been verified end to end on AWS.
-- **There are no automated integration tests.** Live behavior was checked by
-  hand using the runbooks.
